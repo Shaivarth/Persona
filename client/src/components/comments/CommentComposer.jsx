@@ -8,6 +8,7 @@ import {
   sanitizeAndTrimText,
   isInvalidText,
   handlePasteSanitization,
+  detectClientPrivacyLeaks,
 } from '../../utils/textSanitizer'
 
 const MAX_COMMENT_LENGTH = 300
@@ -18,11 +19,13 @@ export default function CommentComposer({ postId, parentId = null, onCommentAdde
   const [content, setContent] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [privacyAlert, setPrivacyAlert] = useState({ hasLeak: false, leaks: [] })
 
   const handleTextChange = (e) => {
     const rawText = e.target.value
     const text = stripInvisibleChars(rawText)
     setContent(text)
+    setPrivacyAlert(detectClientPrivacyLeaks(text))
     if (error && !isInvalidText(text)) {
       setError(null)
     }
@@ -50,6 +53,7 @@ export default function CommentComposer({ postId, parentId = null, onCommentAdde
       if (res.data?.comment) {
         onCommentAdded(res.data.comment)
         setContent('')
+        setPrivacyAlert({ hasLeak: false, leaks: [] })
         if (onCancel) onCancel()
       }
     } catch (err) {
@@ -97,6 +101,23 @@ export default function CommentComposer({ postId, parentId = null, onCommentAdde
           </div>
         )}
       </div>
+
+      {/* Live Privacy Detector Alert */}
+      {privacyAlert.hasLeak && (
+        <div className="p-2.5 rounded-[6px] border border-[#78350f] bg-[#422006]/40 text-[#F5B800] text-xs flex items-start gap-2.5 animate-fade-in my-1">
+          <svg className="w-4 h-4 text-[#F5B800] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div>
+            <p className="font-bold">Privacy Warning Detected!</p>
+            <p className="mt-0.5 opacity-90 leading-relaxed text-[11px]">
+              Your comment appears to contain personal info: <span className="font-semibold">{privacyAlert.leaks.join(', ')}</span>.
+              To protect your anonymity, consider removing it. You can still post if intended.
+            </p>
+          </div>
+        </div>
+      )}
+
 
       <div className="flex items-center justify-between gap-2.5 min-w-0">
         <span

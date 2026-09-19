@@ -5,34 +5,9 @@ import {
   sanitizeAndTrimText,
   isInvalidText,
   handlePasteSanitization,
+  detectClientPrivacyLeaks,
 } from '../../utils/textSanitizer'
 
-// Client-side Privacy Leak Scanner matching server logic
-const detectClientPrivacyLeaks = (text) => {
-  const leaks = []
-  if (!text) return { hasLeak: false, leaks }
-
-  // Email check
-  const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/
-  if (emailRegex.test(text)) leaks.push('email')
-
-  // Phone check
-  const phoneRegex = /(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/
-  if (phoneRegex.test(text)) leaks.push('phone')
-
-  // Instagram/social handle
-  const igRegex = /@[\w\.]+/
-  if (igRegex.test(text)) leaks.push('instagram')
-
-  // Personal URL
-  const linkRegex = /https?:\/\/\S+|www\.\S+/
-  if (linkRegex.test(text)) leaks.push('personal link')
-
-  return {
-    hasLeak: leaks.length > 0,
-    leaks,
-  }
-}
 
 const MAX_POST_LENGTH = 500
 

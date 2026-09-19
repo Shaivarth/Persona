@@ -85,3 +85,34 @@ export function handlePasteSanitization(e, setContent, setError) {
     } catch (_) {}
   }, 0);
 }
+
+/**
+ * Client-side Privacy Leak Scanner matching server logic.
+ * Scans text as user types to warn them of potential personal contact info before posting.
+ * @param {string} text
+ * @returns {{ hasLeak: boolean, leaks: string[] }}
+ */
+export function detectClientPrivacyLeaks(text) {
+  const leaks = [];
+  if (!text) return { hasLeak: false, leaks };
+
+  const patterns = {
+    email: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
+    phone: /(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g,
+    instagram: /@[a-zA-Z0-9._]{1,30}|\binstagram\.com\/[a-zA-Z0-9._]+/gi,
+    'personal link': /\b(linkedin\.com|facebook\.com|twitter\.com|t\.me|wa\.me|snapchat\.com|https?:\/\/\S+|www\.\S+)/gi,
+  };
+
+  for (const [type, pattern] of Object.entries(patterns)) {
+    pattern.lastIndex = 0;
+    if (pattern.test(text)) {
+      leaks.push(type);
+    }
+  }
+
+  return {
+    hasLeak: leaks.length > 0,
+    leaks,
+  };
+}
+

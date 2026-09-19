@@ -58,8 +58,29 @@ async function main() {
     console.log(`✓ ${result.icon} ${result.name}`)
   }
 
-  console.log(`\nDone — ${communities.length} communities seeded.`)
+  console.log('\nSeeding demo user...')
+  const bcrypt = require('bcryptjs')
+  const demoEmail = 'testdemo@example.com'
+  const hashedPassword = await bcrypt.hash('password123', 12)
+  const demoUser = await prisma.user.upsert({
+    where: { email: demoEmail },
+    update: {
+      password: hashedPassword,
+    },
+    create: {
+      email: demoEmail,
+      password: hashedPassword,
+      personaName: 'SwiftStone',
+      personaEmoji: '🪨',
+      personaColor: '#4A5568',
+      trustScore: 1,
+    },
+  })
+  console.log(`✓ Demo user (${demoUser.email}) ready with persona: ${demoUser.personaName}`)
+
+  console.log(`\nDone — ${communities.length} communities & demo user seeded.`)
 }
+
 
 main()
   .catch((err) => {
